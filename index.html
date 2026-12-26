@@ -838,7 +838,7 @@ main {
 
         <div id="alarmsList"></div>
         <div class="btn-row" style="margin-top:10px;">
-          <a class="btn btn-outline btn-sm" href="https://new.enerjitakibi.com/" target="_blank" rel="noopener noreferrer">SmartPower Portalda Gör ↗</a>
+          <a class="btn btn-outline btn-sm" href="https://www.enerjitakibi.com/login.php" target="_blank" rel="noopener noreferrer">SmartPower Portalda Gör ↗</a>
         </div>
       </div>
 
@@ -866,7 +866,7 @@ main {
         <div id="rcLastAction" style="margin-bottom:8px;"></div>
         <div class="btn-row" style="margin-bottom:10px;justify-content:space-between;align-items:center;">
           <input type="text" id="rcSearch" placeholder="İstasyon veya modem/cihaz kodu ara..." style="flex:1;margin:0;" oninput="renderRemoteCtrl()" />
-          <a class="btn btn-outline btn-sm" href="https://new.enerjitakibi.com/" target="_blank" rel="noopener noreferrer">SmartPower ↗</a>
+          <a class="btn btn-outline btn-sm" href="https://www.enerjitakibi.com/login.php" target="_blank" rel="noopener noreferrer">SmartPower ↗</a>
         </div>
         <div id="rcStationsList"></div>
       </div>
@@ -886,7 +886,7 @@ main {
           <a class="menu-item" href="https://ososweb.baskentedas.com.tr/" target="_blank" rel="noopener noreferrer">
             <div class="menu-left"><div class="menu-icon-box ic-blue">⚡</div><div class="menu-text"><div class="menu-title">Başkent EDAŞ (Enerjisa) OSOS</div><div class="menu-sub">Ankara ve çevre iller</div></div></div>
           </a>
-          <a class="menu-item" href="https://new.enerjitakibi.com/" target="_blank" rel="noopener noreferrer">
+          <a class="menu-item" href="https://www.enerjitakibi.com/login.php" target="_blank" rel="noopener noreferrer">
             <div class="menu-left"><div class="menu-icon-box ic-green">📈</div><div class="menu-text"><div class="menu-title">SmartPower Yeni Panel</div><div class="menu-sub">new.enerjitakibi.com</div></div></div>
           </a>
         </div>
@@ -1991,7 +1991,7 @@ main {
       rcWorkerReady = false;
       badge.textContent = "Worker Bekliyor";
       note.innerHTML = `<div class="empty-state" style="text-align:left;margin-bottom:8px;line-height:1.45;">
-        <b>11 istasyon şablonu hazır.</b> Canlı ON/OFF durumları için Cloudflare Worker’da <code>enerji-proxy_worker_v4.js</code> (<code>GET /relays</code>) aktif olmalıdır.
+        <b>11 istasyon şablonu hazır.</b> Canlı ON/OFF durumları için Cloudflare Worker’da <code>enerji-proxy_worker_v5.js</code> (<code>GET /relays</code>) aktif olmalıdır.
       </div>`;
       renderRemoteCtrl();
     }
@@ -2019,8 +2019,9 @@ main {
 
   function classifyAlarmCat(a) {
     const t = Number(a.alarmTypeId || 0);
-    if (t === 5 || t === 6) return "power";
-    if (t === 21 || t === 22 || t === 23 || t === 38 || t === 39) return "gen";
+    const txt = (String(a.title || "") + " " + String(a.description || "") + " " + String(a.detail || "") + " " + String(a.info || "")).toLocaleLowerCase("tr-TR");
+    if (t === 5 || t === 6 || t === 21 || txt.includes("enerji kesinti") || txt.includes("elektrik kes") || txt.includes("şebeke kes")) return "power";
+    if (t === 22 || t === 23 || t === 38 || t === 39) return "gen";
     if (t === 1 || t === 2 || t === 48 || t === 49) return "reactive";
     if (t === 3 || t === 4) return "comm";
     if (t === 9 || t === 12 || t === 19) return "volt";
@@ -2169,7 +2170,11 @@ main {
       const r = await fetch(base + "/alarms?size=200&days=7", { cache: "no-store" });
       if (!r.ok) throw new Error("HTTP " + r.status);
       const j = await r.json();
-      allAlarmsCache = Array.isArray(j) ? j : (j.alarms || j.data || j.items || []);
+      allAlarmsCache = (Array.isArray(j) ? j : (j.alarms || j.data || j.items || [])).slice().sort((x, y) => {
+        const tx = new Date(x.beginDate || x.startDate || x.start || x.dateEntry || x.dateRecord || 0).getTime() || 0;
+        const ty = new Date(y.beginDate || y.startDate || y.start || y.dateEntry || y.dateRecord || 0).getTime() || 0;
+        return ty - tx;
+      });
       badge.textContent = allAlarmsCache.length + " kayıt";
       renderFilteredAlarms();
       if (manual) showToast("Alarm merkezi güncellendi (" + allAlarmsCache.length + " kayıt)");
