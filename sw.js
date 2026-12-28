@@ -1,4 +1,4 @@
-const CACHE_NAME = 'trtcukurova-v6.21';
+const CACHE_NAME = 'trtcukurova-v6.22';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
